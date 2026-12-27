@@ -1,7 +1,8 @@
-
+import secrets
 import os
 import asyncio
 import tempfile
+
 
 from dotenv import load_dotenv
 from google import genai
@@ -543,52 +544,72 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+
 # ==================================
-# 12. تشغيل البوت
+# 12. تشغيل البوت على Render أو محلياً
 # ==================================
 
 def main():
 
     app = Application.builder().token(
-
         BOT_TOKEN
     ).build()
 
-    app.add_handler(
-        CommandHandler("start", start)
-    )
+    # تسجيل الأوامر
+    
 
-    app.add_handler(
-        CommandHandler("help", help_command)
-    )
+app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(CommandHandler("summary", summary))
+    app.add_handler(CommandHandler("questions", questions))
+    app.add_handler(CommandHandler("explain", explain))
+    app.add_handler(CommandHandler("ask", ask))
 
-    app.add_handler(
-        CommandHandler("summary", summary)
-    )
-
-    app.add_handler(
-        CommandHandler("questions", questions)
-    )
-
-
-    app.add_handler(
-        CommandHandler("explain", explain)
-    )
-
-    app.add_handler(
-        CommandHandler("ask", ask)
-    )
-
+    # استقبال التسجيلات الصوتية
     app.add_handler(
         MessageHandler(
+
             filters.VOICE | filters.AUDIO,
             handle_voice
         )
     )
 
-    print("Voice To Text Gemini Bot Started!")
+    render_url = os.getenv("RENDER_EXTERNAL_URL")
 
-    app.run_polling()
+    if render_url:
+
+        # إعداد Webhook على Render
+        port = int(os.getenv("PORT", "10000"))
+
+        webhook_path = secrets.token_urlsafe(24)
+        webhook_secret = secrets.token_urlsafe(32)
+
+        webhook_url = (
+            render_url.rstrip("/")
+            + "/"
+
+            + webhook_path
+        )
+
+        print("Starting bot with Render Webhook...")
+
+        app.run_webhook(
+            listen="0.0.0.0",
+            port=port,
+            url_path=webhook_path,
+            webhook_url=webhook_url,
+            secret_token=webhook_secret,
+            allowed_updates=Update.ALL_TYPES
+        )
+
+    else:
+
+        # التشغيل المحلي من الكمبيوتر
+        print("Starting bot with Polling...")
+
+        app.run_polling()
+
 
 if __name__ == "__main__":
     main()
+
