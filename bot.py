@@ -558,7 +558,7 @@ def main():
     # تسجيل الأوامر
     
 
-app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("summary", summary))
     app.add_handler(CommandHandler("questions", questions))
